@@ -67,8 +67,9 @@ async function audit(refs,entries,{onProgress=()=>{},signal,matchRenamed=true}={
   for(let i=0;i<refs.length;i++){
     if(signal?.aborted)throw Error('Audit cancelled.');const ref=refs[i], named=names.get(fold(base(ref.path)))||[];
     const pool=ref.fingerprint&&matchRenamed?Array.from(new Map([...named,...(sizes.get(ref.fingerprint.size)||[])].map(e=>[e.id,e])).values()):named;
-    let candidates=pool.map(e=>({entry:e,score:suffixScore(ref.path,e.path),exact:suffixScore(ref.path,e.path,true),match:null})).sort((a,b)=>b.score-a.score||b.exact-a.exact||a.entry.path.localeCompare(b.entry.path));
-    let status,selected='',reason='';const large=pool.length>MAX_CANDIDATES;
+    const large=pool.length>MAX_CANDIDATES;
+    let candidates=(large?pool.slice(0,MAX_CANDIDATES):pool).map(e=>({entry:e,score:suffixScore(ref.path,e.path),exact:suffixScore(ref.path,e.path,true),match:null})).sort((a,b)=>b.score-a.score||b.exact-a.exact||a.entry.path.localeCompare(b.entry.path));
+    let status,selected='',reason='';
     if(ref.fingerprint){
       if(large){status='review';reason=`${pool.length} candidate files exceed the ${MAX_CANDIDATES}-file limit. Narrow your folder.`;candidates=candidates.slice(0,MAX_CANDIDATES);}
       else{
